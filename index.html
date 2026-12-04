@@ -144,10 +144,13 @@ function desenhar(n,anterior){
     corpo=`<ellipse cx="300" cy="${chaoY-4}" rx="9" ry="6" fill="#7a4a2a"/><text x="300" y="${chaoY-30}" text-anchor="middle" font-family="Nunito" font-size="15" fill="var(--soft)">Registre o primeiro pedido para plantar a semente</text>`;
   }else{
     const prof=1+Math.round(g*6), L0=34+150*g, W0=4+18*g;
+    let minX=300,maxX=300,minY=chaoY;
+    const marca=(x,y,m=0)=>{minX=Math.min(minX,x-m);maxX=Math.max(maxX,x+m);minY=Math.min(minY,y-m)};
     (function ramo(x,y,ang,len,w,d){
       const x2=x+Math.cos(ang)*len, y2=y+Math.sin(ang)*len;
       const cx=(x+x2)/2+(r()-.5)*len*.25, cy=(y+y2)/2;
       galhos.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke-width="${w.toFixed(1)}"/>`);
+      marca(x2,y2);
       if(d<=0){pontas.push([x2,y2]);return}
       const filhos=d>2&&r()>.55?3:2;
       for(let k=0;k<filhos;k++){
@@ -158,6 +161,7 @@ function desenhar(n,anterior){
     const raio=7+16*g;
     pontas.forEach(([x,y],i)=>{for(let k=0;k<3;k++){
       const fx=x+(r()-.5)*raio*1.6, fy=y+(r()-.5)*raio*1.4, fr=raio*(.6+r()*.5);
+      marca(fx,fy,fr);
       folhas.push(`<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${fr.toFixed(1)}" fill="var(--folha)" opacity="${(.55+r()*.35).toFixed(2)}"/>`)}});
     const nFlores=Math.min(120,Math.floor(n/5)), nAnt=Math.min(120,Math.floor((anterior??n)/5)), tam=14+12*g, flores=[];
     for(let i=0;i<nFlores&&pontas.length;i++){
@@ -165,7 +169,11 @@ function desenhar(n,anterior){
       const fx=x+(r()-.5)*raio*(1.2+volta*.4), fy=y+(r()-.5)*raio*(1+volta*.3);
       flores.push(`<use href="#flor" x="${(fx-tam/2).toFixed(1)}" y="${(fy-tam/2).toFixed(1)}" width="${tam.toFixed(1)}" height="${tam.toFixed(1)}" transform="rotate(${Math.round(r()*72)} ${fx.toFixed(1)} ${fy.toFixed(1)})"${i>=nAnt?' class="flor-nova"':""}/>`);
     }
-    corpo=`<g class="copa"><g fill="none" stroke="#6b3f24" stroke-linecap="round">${galhos.join("")}</g>${folhas.join("")}${flores.join("")}</g>`;
+    // "Câmera" mais afastada: a árvore é desenhada no tamanho real e vista de longe (60%),
+    // assim ela cabe inteira até 1.000 pedidos. A trava só age se ainda passar do quadro.
+    const ZOOM=0.6;
+    const esc=Math.min(ZOOM,(chaoY-20)/(chaoY-minY+tam/2),285/Math.max(300-minX,maxX-300,1));
+    corpo=`<g transform="translate(300 ${chaoY}) scale(${esc.toFixed(3)}) translate(-300 -${chaoY})"><g class="copa"><g fill="none" stroke="#6b3f24" stroke-linecap="round">${galhos.join("")}</g>${folhas.join("")}${flores.join("")}</g></g>`;
   }
   $("arvore").innerHTML=`<defs>${FLOR}</defs>
     <circle cx="500" cy="90" r="46" fill="var(--polen)" opacity=".35"/>
@@ -209,14 +217,17 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const docRef = doc(db, "arvore", "estado");
 
-// Lê a árvore em tempo real: quando alguém registra um pedido, todo mundo vê na hora
-onSnapshot(docRef, snap => {
-  const d = snap.exists() ? snap.data() : {total: 0, log: []};
-  const ant = estado.total;
-  estado = {total: d.total || 0, log: Array.isArray(d.log) ? d.log : []};
-  $("modo").textContent = "Sincronizado 🌿";
-  render(ant);
-}, () => { $("modo").textContent = "Sem conexão com o banco"; });
+// Lê a árvore em tempo real (só depois do login, porque a leitura é privada)
+let pararLeitura = null;
+function iniciarLeitura() {
+  pararLeitura = onSnapshot(docRef, snap => {
+    const d = snap.exists() ? snap.data() : {total: 0, log: []};
+    const ant = estado.total;
+    estado = {total: d.total || 0, log: Array.isArray(d.log) ? d.log : []};
+    $("modo").textContent = "Sincronizado 🌿";
+    render(ant);
+  }, () => { $("modo").textContent = "Sem permissão para ver"; });
+}
 
 // Soma pedidos com uma transação: se duas pessoas clicarem juntas, nenhum pedido se perde
 async function somar(q) {
@@ -250,6 +261,9 @@ $("entrar").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catc
 $("sair").onclick = () => signOut(auth);
 onAuthStateChanged(auth, u => {
   usuario = u;
+  if (pararLeitura) { pararLeitura(); pararLeitura = null; }
+  if (u) iniciarLeitura();
+  else { estado = {total: 0, log: []}; render(); $("modo").textContent = "Entre para ver a árvore"; }
   $("entrar").hidden = !!u;
   $("sair").hidden = !u;
   $("placar").classList.toggle("bloqueado", !u);
