@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cantina Sofi · Árvore de Pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: carinhosa, caseira, comemorativa — cada marmita é uma conquista
+   IDEA: um jardim que cresce junto com a cozinha; a árvore é o placar
+   PICTURE: um pé de hibisco desenhado em SVG que ganha galhos e flores a cada pedido
+   COLOUR and TYPE: rosa-hibisco dominante, verde-folha de apoio, amarelo-pólen como destaque; Caprasimo + Nunito
+   LAYOUT: árvore grande à esquerda, placar e botões à direita; abaixo as etapas e o histórico */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff3f5,#170d12);--ink:light-dark(#3a1220,#fbe9ee);--soft:light-dark(#8a5566,#c99aaa);
+--card:light-dark(#ffffff,#24141b);--line:light-dark(#f3cdd6,#3d2230);
+--rosa:#d81b4a;--rosa2:light-dark(#ffd4de,#4a1626);--folha:light-dark(#2f7d4f,#57b37c);--polen:#ffc93c;
+--terra:light-dark(#c9946a,#5a3a26);--ceu:light-dark(#ffe3ea,#22121a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:0}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(32px,5vw,52px);color:var(--rosa)}
+.top p{margin:4px 0 0;color:var(--soft);font-size:17px}
+.conta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button.mini{min-height:44px;padding:0 16px;font-size:14px;border-radius:99px}
+.bloqueado .botoes button,.bloqueado .ajuste{opacity:.45;pointer-events:none}
+.aviso{font-size:14px;color:var(--soft);margin:0}
+.modo{font-size:13px;color:var(--soft);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap}
+</style>
+<header class="band"><div class="wrap top">
+  <div><h1>Cantina Sofi</h1><p>Cada marmita entregue faz o nosso hibisco crescer.</p></div>
+  <div class="conta"><span class="modo" id="modo">Conectando…</span><button id="entrar" class="mini">Entrar com Google</button><button id="sair" class="mini" hidden>Sair</button></div>
+</div></header>
+
+<style>
+.palco{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:stretch}
+.jardim{position:relative;min-height:420px;border-radius:28px;overflow:hidden;background:linear-gradient(var(--ceu),var(--bg))}
+.jardim svg{position:absolute;inset:0;width:100%;height:100%}
+.copa{transform-origin:300px 455px;animation:balanco 7s ease-in-out infinite}
+@keyframes balanco{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg)}}
+.flor-nova{transform-box:fill-box;transform-origin:center;animation:brota .6s ease-out}
+@keyframes brota{from{transform:scale(0)}to{transform:scale(1)}}
+.placar{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;gap:14px}
+.rot{font-size:14px;color:var(--soft);font-weight:600}
+.num{font-size:clamp(64px,9vw,104px);color:var(--rosa)}
+.fase{font-size:22px;font-weight:800}
+.barra{height:14px;border-radius:99px;background:var(--rosa2);overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--rosa);border-radius:99px;transition:width .5s}
+.falta{font-size:15px;color:var(--soft);margin:0}
+.botoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:auto}
+button{font:800 16px Nunito,sans-serif;min-height:48px;border-radius:14px;border:2px solid var(--rosa);background:transparent;color:var(--rosa);cursor:pointer}
+button:hover{background:var(--rosa2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--polen);outline-offset:2px}
+button.grande{grid-column:1/-1;background:var(--rosa);color:#fff;font-size:20px;min-height:60px}
+button.grande:hover{filter:brightness(1.08)}
+.ajuste{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft);flex-wrap:wrap}
+.ajuste input{font:16px Nunito,sans-serif;width:110px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.ajuste button{min-height:44px;padding:0 14px;font-size:14px}
+@media(max-width:760px){.palco{grid-template-columns:minmax(0,1fr)}.jardim{min-height:340px}}
+</style>
+<main class="band" style="padding-top:24px"><div class="wrap palco">
+  <div class="jardim" aria-label="Árvore de hibisco que cresce com os pedidos"><svg id="arvore" viewBox="0 0 600 520" preserveAspectRatio="xMidYMax meet" role="img"></svg></div>
+  <section class="placar bloqueado" id="placar" aria-live="polite">
+    <div class="rot">Pedidos entregues</div>
+    <div class="num" id="total">0</div>
+    <div class="fase" id="fase">Semente</div>
+    <div class="barra" aria-hidden="true"><i id="progresso"></i></div>
+    <p class="falta" id="falta"></p>
+    <div class="botoes">
+      <button class="grande" id="mais1">+1 pedido</button>
+      <button id="mais5">+5</button>
+      <button id="mais10">+10</button>
+      <button id="menos1" title="Desfazer um pedido">−1</button>
+    </div>
+    <p class="aviso" id="aviso">Entre com a sua conta Google para registrar pedidos.</p>
+    <form class="ajuste" id="formAjuste">
+      <label for="valor">Ajustar total:</label>
+      <input id="valor" type="number" min="0" step="1" inputmode="numeric">
+      <button type="submit">Salvar</button>
+    </form>
+  </section>
+</div></main>
+
+<style>
+.fases{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.etapa{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;opacity:.55}
+.etapa.ok{opacity:1;border-color:var(--rosa)}
+.etapa b{display:block;font-size:15px}
+.etapa span{font-size:13px;color:var(--soft)}
+h2{font-size:32px;margin-bottom:16px}
+.dois{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+.hist{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:15px}
+.hist li:first-child{border-top:0}
+.hist .q{font-weight:800;white-space:nowrap}
+.vazio{color:var(--soft);font-size:15px;padding:12px 14px}
+@media(max-width:760px){.dois{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap dois">
+  <div><h2>Como a árvore cresce</h2><div class="fases" id="fases"></div></div>
+  <div><h2>Últimos registros</h2><ul class="hist" id="hist"></ul></div>
+</div></section>
+
+<style>
+footer{color:var(--soft);font-size:14px;text-align:center}
+</style>
+<footer class="band">A cada 5 pedidos nasce uma flor de hibisco. 🌺 Cantina Sofi</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+{
+const FASES=[[0,"Semente"],[1,"Broto"],[10,"Muda"],[30,"Arbusto"],[75,"Arvoreta"],[150,"Árvore jovem"],[300,"Árvore"],[600,"Árvore florida"],[1000,"Hibisco centenário"]];
+let estado={total:0,log:[]}, usuario=null;
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("pt-BR");
+
+function fase(n){let i=0;FASES.forEach((f,k)=>{if(n>=f[0])i=k});return i}
+
+// Gerador aleatório com semente fixa: a mesma quantidade de pedidos desenha sempre a mesma árvore
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const FLOR=`<symbol id="flor" viewBox="-20 -20 40 40">${[0,72,144,216,288].map(a=>`<path transform="rotate(${a})" d="M0 0 C-9 -6 -10 -16 -4 -19 C-1 -20 1 -20 4 -19 C10 -16 9 -6 0 0Z" fill="var(--rosa)" stroke="#a3133a" stroke-width=".8"/>`).join("")}<circle r="3.2" fill="#7a0a2a"/><path d="M0 0 L5 -9" stroke="var(--polen)" stroke-width="1.6" stroke-linecap="round"/><circle cx="5.4" cy="-9.6" r="1.8" fill="var(--polen)"/></symbol>`;
+
+function desenhar(n,anterior){
+  const r=rng(7), g=Math.min(1,Math.log(1+n)/Math.log(1001));
+  const chaoY=455, galhos=[], folhas=[], pontas=[];
+  let corpo="";
+  if(n===0){
+    corpo=`<ellipse cx="300" cy="${chaoY-4}" rx="9" ry="6" fill="#7a4a2a"/><text x="300" y="${chaoY-30}" text-anchor="middle" font-family="Nunito" font-size="15" fill="var(--soft)">Registre o primeiro pedido para plantar a semente</text>`;
+  }else{
+    const prof=1+Math.round(g*6), L0=34+150*g, W0=4+18*g;
+    (function ramo(x,y,ang,len,w,d){
+      const x2=x+Math.cos(ang)*len, y2=y+Math.sin(ang)*len;
+      const cx=(x+x2)/2+(r()-.5)*len*.25, cy=(y+y2)/2;
+      galhos.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke-width="${w.toFixed(1)}"/>`);
+      if(d<=0){pontas.push([x2,y2]);return}
+      const filhos=d>2&&r()>.55?3:2;
+      for(let k=0;k<filhos;k++){
+        const abre=(filhos===3?(k-1)*.48:(k?.42:-.42))+(r()-.5)*.3;
+        ramo(x2,y2,ang+abre,len*(.68+r()*.12),w*.66,d-1);
+      }
+    })(300,chaoY,-Math.PI/2+(r()-.5)*.08,L0,W0,prof);
+    const raio=7+16*g;
+    pontas.forEach(([x,y],i)=>{for(let k=0;k<3;k++){
+      const fx=x+(r()-.5)*raio*1.6, fy=y+(r()-.5)*raio*1.4, fr=raio*(.6+r()*.5);
+      folhas.push(`<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${fr.toFixed(1)}" fill="var(--folha)" opacity="${(.55+r()*.35).toFixed(2)}"/>`)}});
+    const nFlores=Math.min(120,Math.floor(n/5)), nAnt=Math.min(120,Math.floor((anterior??n)/5)), tam=14+12*g, flores=[];
+    for(let i=0;i<nFlores&&pontas.length;i++){
+      const [x,y]=pontas[(i*7)%pontas.length], volta=Math.floor(i/pontas.length);
+      const fx=x+(r()-.5)*raio*(1.2+volta*.4), fy=y+(r()-.5)*raio*(1+volta*.3);
+      flores.push(`<use href="#flor" x="${(fx-tam/2).toFixed(1)}" y="${(fy-tam/2).toFixed(1)}" width="${tam.toFixed(1)}" height="${tam.toFixed(1)}" transform="rotate(${Math.round(r()*72)} ${fx.toFixed(1)} ${fy.toFixed(1)})"${i>=nAnt?' class="flor-nova"':""}/>`);
+    }
+    corpo=`<g class="copa"><g fill="none" stroke="#6b3f24" stroke-linecap="round">${galhos.join("")}</g>${folhas.join("")}${flores.join("")}</g>`;
+  }
+  $("arvore").innerHTML=`<defs>${FLOR}</defs>
+    <circle cx="500" cy="90" r="46" fill="var(--polen)" opacity=".35"/>
+    <ellipse cx="300" cy="${chaoY+40}" rx="330" ry="58" fill="var(--terra)"/>
+    <ellipse cx="300" cy="${chaoY+30}" rx="300" ry="40" fill="var(--folha)" opacity=".35"/>
+    ${corpo}`;
+}
+
+function render(anterior){
+  const n=estado.total, i=fase(n), prox=FASES[i+1];
+  $("total").textContent=fmt(n);
+  $("fase").textContent=FASES[i][1];
+  if(prox){
+    const base=FASES[i][0], pct=(n-base)/(prox[0]-base)*100;
+    $("progresso").style.width=pct.toFixed(1)+"%";
+    const f=prox[0]-n;$("falta").textContent=`${f===1?"Falta":"Faltam"} ${fmt(f)} ${f===1?"pedido":"pedidos"} para virar ${prox[1]}.`;
+  }else{$("progresso").style.width="100%";$("falta").textContent="Fase máxima! Cada pedido agora é mais uma flor."}
+  $("fases").innerHTML=FASES.map((f,k)=>`<div class="etapa${n>=f[0]?" ok":""}"><b>${f[1]}</b><span>${k?fmt(f[0])+"+ pedidos":"início"}</span></div>`).join("");
+  const h=$("hist");h.textContent="";
+  if(!estado.log.length){const li=document.createElement("li");li.className="vazio";li.textContent="Nenhum registro ainda.";h.append(li)}
+  estado.log.slice().reverse().slice(0,8).forEach(e=>{
+    const li=document.createElement("li"), t=document.createElement("span"), q=document.createElement("span");
+    t.textContent=new Date(e.t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    q.className="q";q.textContent=(e.q>0?"+":"")+e.q;q.style.color=e.q>0?"var(--folha)":"var(--rosa)";
+    li.append(t,q);h.append(li)});
+  desenhar(n,anterior);
+}
+
+
+// ---------- Firebase: banco de dados + login ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyD4O5tQqnfCgzRF8npe3FahB0RzGvbNUSA",
+  authDomain: "cantina-sofi.firebaseapp.com",
+  projectId: "cantina-sofi",
+  storageBucket: "cantina-sofi.firebasestorage.app",
+  messagingSenderId: "527928869736",
+  appId: "1:527928869736:web:b7cb7e2ba6692abf544cdd"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const docRef = doc(db, "arvore", "estado");
+
+// Lê a árvore em tempo real: quando alguém registra um pedido, todo mundo vê na hora
+onSnapshot(docRef, snap => {
+  const d = snap.exists() ? snap.data() : {total: 0, log: []};
+  const ant = estado.total;
+  estado = {total: d.total || 0, log: Array.isArray(d.log) ? d.log : []};
+  $("modo").textContent = "Sincronizado 🌿";
+  render(ant);
+}, () => { $("modo").textContent = "Sem conexão com o banco"; });
+
+// Soma pedidos com uma transação: se duas pessoas clicarem juntas, nenhum pedido se perde
+async function somar(q) {
+  if (!usuario) return;
+  try {
+    await runTransaction(db, async t => {
+      const snap = await t.get(docRef);
+      const atual = snap.exists() ? snap.data() : {total: 0, log: []};
+      const novo = Math.max(0, (atual.total || 0) + q);
+      if (novo === atual.total) return;
+      const log = [...(atual.log || []), {t: Date.now(), q: novo - (atual.total || 0)}].slice(-30);
+      t.set(docRef, {total: novo, log});
+    });
+  } catch (e) {
+    $("modo").textContent = "Sem permissão para salvar";
+  }
+}
+
+$("mais1").onclick = () => somar(1);
+$("mais5").onclick = () => somar(5);
+$("mais10").onclick = () => somar(10);
+$("menos1").onclick = () => somar(-1);
+$("formAjuste").onsubmit = e => {
+  e.preventDefault();
+  const v = parseInt($("valor").value, 10);
+  if (Number.isFinite(v) && v >= 0) { somar(v - estado.total); $("valor").value = ""; }
+};
+
+// Login com Google: só quem estiver na lista das regras do Firebase consegue salvar
+$("entrar").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(() => {});
+$("sair").onclick = () => signOut(auth);
+onAuthStateChanged(auth, u => {
+  usuario = u;
+  $("entrar").hidden = !!u;
+  $("sair").hidden = !u;
+  $("placar").classList.toggle("bloqueado", !u);
+  $("aviso").textContent = u ? `Registrando como ${u.displayName || u.email}` : "Entre com a sua conta Google para registrar pedidos.";
+});
+
+render();
+}
+</script>
+</body>
+</html>
